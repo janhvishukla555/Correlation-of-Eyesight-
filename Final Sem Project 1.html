@@ -1,0 +1,798 @@
+o<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionAnalytics</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --primary-accent: #00f5d4;
+            --secondary-accent: #ff00f8;
+            --tertiary-accent: #90e0ef;
+            --text-main: #f0f0f0;
+            --text-secondary: #a0a0a0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        /* Glassmorphism Effect */
+        .glass-card {
+            background: rgba(26, 26, 46, 0.6); /* Darker base for better contrast */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* Animated Gradient Background for Login */
+        .login-bg-animate {
+            background: linear-gradient(315deg, #1a1a2e, #2a2a4e, var(--primary-accent), var(--secondary-accent));
+            background-size: 400% 400%;
+            animation: gradient-animation 15s ease infinite;
+        }
+
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--primary-accent); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00c4ab; }
+        
+        /* Floating Labels */
+        .floating-label-container { position: relative; }
+        .floating-label-input:focus ~ .floating-label,
+        .floating-label-input:not(:placeholder-shown) ~ .floating-label {
+            transform: translateY(-1.25rem) scale(0.8);
+            color: var(--primary-accent);
+            background-color: #21213a; /* Match input focus background */
+            padding: 0 0.25rem;
+        }
+        .floating-label {
+            position: absolute;
+            top: 0.85rem;
+            left: 0.75rem;
+            color: var(--text-secondary);
+            transition: all 0.2s ease-in-out;
+            pointer-events: none;
+        }
+        .floating-label-input {
+             background-color: rgba(255, 255, 255, 0.05);
+        }
+        .floating-label-input:focus {
+             background-color: #21213a;
+        }
+        
+        /* Page transition */
+        .page-content {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- =========== LOGIN SCREEN =========== -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen login-bg-animate p-4">
+        <div class="w-full max-w-md p-8 space-y-8 rounded-2xl glass-card">
+            <h1 class="text-4xl font-bold text-center text-white">VisionAnalytics</h1>
+            <form id="login-form" class="space-y-6">
+                <div class="floating-label-container">
+                    <input type="text" id="username" name="username" placeholder=" " required class="floating-label-input w-full px-3 py-3 text-white border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400 transition-colors">
+                    <label for="username" class="floating-label">Username</label>
+                </div>
+                <div class="floating-label-container">
+                    <input type="password" id="password" name="password" placeholder=" " required class="floating-label-input w-full px-3 py-3 text-white border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400 transition-colors">
+                    <label for="password" class="floating-label">Password</label>
+                </div>
+                <button type="submit" class="w-full py-3 font-bold text-gray-900 bg-gradient-to-r from-teal-400 to-blue-500 rounded-lg hover:from-teal-500 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 focus:ring-offset-gray-900 transition-all">
+                    Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========== MAIN APPLICATION (Initially Hidden) =========== -->
+    <div id="main-app" class="hidden h-screen relative md:flex">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="bg-gray-900/50 backdrop-blur-lg fixed inset-y-0 left-0 z-30 w-64 p-6 space-y-6 transition-transform duration-300 ease-in-out -translate-x-full md:relative md:translate-x-0 md:bg-transparent md:backdrop-blur-none md:shadow-none md:border-r md:border-white/10">
+            <div class="flex items-center space-x-3">
+                <svg class="w-8 h-8 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                <h1 class="text-2xl font-bold">VisionAnalytics</h1>
+            </div>
+            <nav class="space-y-2 pt-4">
+                <a href="#dashboard" class="nav-link flex items-center p-3 space-x-3 rounded-lg hover:bg-white/10" data-page="dashboard-page">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#add-data" class="nav-link flex items-center p-3 space-x-3 rounded-lg hover:bg-white/10" data-page="add-data-page">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>Add Data</span>
+                </a>
+                <a href="#visualizations" class="nav-link flex items-center p-3 space-x-3 rounded-lg hover:bg-white/10" data-page="visualizations-page">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                    <span>Visualizations</span>
+                </a>
+                <a href="#individual-visualizations" class="nav-link flex items-center p-3 space-x-3 rounded-lg hover:bg-white/10" data-page="individual-visualizations-page">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    <span>Individual Visualizations</span>
+                </a>
+                <a href="#entries" class="nav-link flex items-center p-3 space-x-3 rounded-lg hover:bg-white/10" data-page="entries-page">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    <span>Entries</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="flex items-center justify-between p-4 sticky top-0 z-20 bg-gray-900/50 backdrop-blur-lg">
+                <button id="menu-toggle" class="p-2 rounded-md md:hidden hover:bg-white/10">
+                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+                <div class="hidden md:block"></div> <!-- Spacer -->
+                <div class="flex items-center space-x-4">
+                    <span class="hidden sm:inline text-gray-400">Welcome, Analyst</span>
+                    <img src="https://placehold.co/40x40/90e0ef/1a1a2e?text=A" alt="User Avatar" class="rounded-full">
+                    <button id="logout-button" class="px-4 py-2 font-semibold text-white bg-pink-600 rounded-lg hover:bg-pink-700 transition-colors">Logout</button>
+                </div>
+            </header>
+
+            <!-- Page Content Area -->
+            <div id="content-area" class="p-4 sm:p-6">
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page-content">
+                    <h2 class="text-3xl font-bold mb-6">Dashboard</h2>
+                    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        <!-- Stat Cards -->
+                        <div class="p-6 rounded-2xl glass-card">
+                            <h3 class="text-sm font-medium text-gray-400">Total Entries</h3>
+                            <p id="total-entries" class="text-3xl font-bold text-teal-400">0</p>
+                        </div>
+                        <div class="p-6 rounded-2xl glass-card">
+                            <h3 class="text-sm font-medium text-gray-400">Average Age</h3>
+                            <p id="avg-age" class="text-3xl font-bold text-teal-400">0</p>
+                        </div>
+                        <div class="p-6 rounded-2xl glass-card flex flex-col items-center justify-center">
+                            <h3 class="w-full text-sm font-medium text-gray-400 text-left mb-2">Gender Distribution</h3>
+                            <div class="w-24 h-24"><canvas id="gender-pie-chart"></canvas></div>
+                        </div>
+                        <div class="p-6 rounded-2xl glass-card">
+                            <h3 class="text-sm font-medium text-gray-400">Avg Eyesight (Diopters)</h3>
+                            <p id="avg-eyesight" class="text-3xl font-bold text-teal-400">0.00</p>
+                        </div>
+                    </div>
+                    <div class="mt-8 rounded-2xl glass-card p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold">Age vs. Eyesight Correlation</h3>
+                            <button id="export-excel" class="px-4 py-2 font-semibold text-gray-900 bg-gradient-to-r from-teal-400 to-blue-500 rounded-lg hover:from-teal-500 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 focus:ring-offset-gray-900">
+                                Export to Excel
+                            </button>
+                        </div>
+                        <div class="h-96 relative"><canvas id="main-dashboard-chart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Add Data Page -->
+                <div id="add-data-page" class="hidden page-content max-w-2xl mx-auto">
+                     <h2 class="text-3xl font-bold mb-6">Add New Data Entry</h2>
+                    <div class="p-8 rounded-2xl glass-card">
+                        <form id="add-data-form" class="space-y-6">
+                            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                <div>
+                                    <label for="name" class="block text-sm font-medium text-gray-300 mb-2">Name</label>
+                                    <input type="text" id="name" name="name" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="age" class="block text-sm font-medium text-gray-300 mb-2">Age</label>
+                                    <input type="number" id="age" name="age" min="0" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="gender" class="block text-sm font-medium text-gray-300 mb-2">Gender</label>
+                                    <select id="gender" name="gender" required class="w-full px-3 py-2 text-white bg-gray-800 border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="height" class="block text-sm font-medium text-gray-300 mb-2">Height (cm)</label>
+                                    <input type="number" id="height" name="height" min="0" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="weight" class="block text-sm font-medium text-gray-300 mb-2">Weight (kg)</label>
+                                    <input type="number" id="weight" name="weight" min="0" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="eyesight_left" class="block text-sm font-medium text-gray-300 mb-2">Eyesight Left (Diopters)</label>
+                                    <input type="number" step="0.25" id="eyesight_left" name="eyesight_left" placeholder="e.g., -1.5 or +1.5" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="eyesight_right" class="block text-sm font-medium text-gray-300 mb-2">Eyesight Right (Diopters)</label>
+                                    <input type="number" step="0.25" id="eyesight_right" name="eyesight_right" placeholder="e.g., -1.5 or +1.5" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="screen_time" class="block text-sm font-medium text-gray-300 mb-2">Daily Screen Time (hours)</label>
+                                    <input type="number" step="0.5" id="screen_time" name="screen_time" min="0" max="24" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="student_class" class="block text-sm font-medium text-gray-300 mb-2">Class</label>
+                                    <input type="text" id="student_class" name="student_class" required class="w-full px-3 py-2 text-white bg-transparent border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label for="lifestyle" class="block text-sm font-medium text-gray-300 mb-2">Lifestyle</label>
+                                    <select id="lifestyle" name="lifestyle" required class="w-full px-3 py-2 text-white bg-gray-800 border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                        <option value="">Select Lifestyle</option>
+                                        <option value="Rural">Rural</option>
+                                        <option value="Urban">Urban</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="diet" class="block text-sm font-medium text-gray-300 mb-2">Diet</label>
+                                    <select id="diet" name="diet" required class="w-full px-3 py-2 text-white bg-gray-800 border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                        <option value="">Select Diet Type</option>
+                                        <option value="Vegetarian">Vegetarian</option>
+                                        <option value="Non-Vegetarian">Non-Vegetarian</option>
+                                        <option value="Vegan">Vegan</option>
+                                        <option value="Mixed">Mixed</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="blood_group" class="block text-sm font-medium text-gray-300 mb-2">Blood Group</label>
+                                    <select id="blood_group" name="blood_group" required class="w-full px-3 py-2 text-white bg-gray-800 border-2 border-gray-600 rounded-lg focus:outline-none focus:border-teal-400">
+                                        <option value="">Select Blood Group</option>
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex justify-end pt-2">
+                                <button type="submit" class="px-6 py-2 font-bold text-gray-900 bg-gradient-to-r from-teal-400 to-blue-500 rounded-lg hover:from-teal-500 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 focus:ring-offset-gray-900">
+                                    Submit Data
+                                </button>
+                            </div>
+                        </form>
+                         <div id="success-message" class="hidden mt-4 p-4 text-center text-sm font-semibold text-teal-900 bg-teal-300 rounded-lg">
+                            Data submitted successfully!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visualizations Page -->
+                <div id="visualizations-page" class="hidden page-content">
+                     <h2 class="text-3xl font-bold mb-6">Interactive Visualizations</h2>
+                    <div class="p-4 sm:p-8 rounded-2xl glass-card">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
+                            <label for="chart-type" class="text-lg font-semibold whitespace-nowrap">Select Chart:</label>
+                            <select id="chart-type" class="w-full sm:w-auto bg-gray-800 border-2 border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:border-teal-400">
+                                <option value="scatter">Correlation: Height vs Weight</option>
+                                <option value="bar">Eyesight by Age Group</option>
+                                <option value="heatmap">Correlation Heatmap</option>
+                            </select>
+                        </div>
+                        <div class="h-[60vh] relative"><canvas id="interactive-chart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Individual Visualizations Page -->
+                <div id="individual-visualizations-page" class="hidden page-content">
+                     <h2 class="text-3xl font-bold mb-6">Individual Visualizations</h2>
+                    <div class="p-4 sm:p-8 rounded-2xl glass-card">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
+                            <label for="person-selector" class="text-lg font-semibold whitespace-nowrap">Select Person:</label>
+                            <select id="person-selector" class="w-full sm:w-auto bg-gray-800 border-2 border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:border-teal-400">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="rounded-2xl glass-card p-4">
+                                <h3 class="text-xl font-bold mb-4">Eyesight Left vs Right</h3>
+                                <div class="h-64 relative"><canvas id="eyesight-pie-chart"></canvas></div>
+                            </div>
+                            <div class="rounded-2xl glass-card p-4">
+                                <h3 class="text-xl font-bold mb-4">Personal Metrics</h3>
+                                <div class="h-64 relative"><canvas id="personal-bar-chart"></canvas></div>
+                            </div>
+                            <div class="rounded-2xl glass-card p-4 lg:col-span-2">
+                                <h3 class="text-xl font-bold mb-4">Factors Affecting Eyesight</h3>
+                                <div class="h-64 relative"><canvas id="factors-bar-chart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Entries Page -->
+                <div id="entries-page" class="hidden page-content">
+                     <h2 class="text-3xl font-bold mb-6">All Entries</h2>
+                    <div class="p-4 sm:p-8 rounded-2xl glass-card">
+                        <div class="mb-4 flex justify-between items-center">
+                            <p class="text-gray-300">Total Entries: <span id="entries-count" class="text-teal-400 font-bold">0</span></p>
+                            <button id="refresh-entries" class="px-4 py-2 font-semibold text-gray-900 bg-gradient-to-r from-teal-400 to-blue-500 rounded-lg hover:from-teal-500 hover:to-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 focus:ring-offset-gray-900">
+                                Refresh
+                            </button>
+                        </div>
+                        <div id="entries-list" class="space-y-4 max-h-96 overflow-y-auto">
+                            <!-- Entries will be populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Use a self-invoking function to avoid polluting the global scope
+        (() => {
+            // --- STATE & DATA ---
+            let currentChartInstance = null;
+            let individualChartInstances = {};
+            const mockData = [
+                { name: 'Rahul Sharma', age: 19, gender: 'Male', height: 175, weight: 70, eyesight_left: -1.5, eyesight_right: -1.25, screen_time: 6, student_class: '1st year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'O+' },
+                { name: 'Priya Gupta', age: 20, gender: 'Female', height: 160, weight: 65, eyesight_left: -3.0, eyesight_right: -3.5, screen_time: 4, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegetarian', blood_group: 'A+' },
+                { name: 'Arjun Patel', age: 21, gender: 'Male', height: 180, weight: 85, eyesight_left: 0.0, eyesight_right: -0.25, screen_time: 8, student_class: '2nd year', lifestyle: 'Rural', diet: 'Mixed', blood_group: 'B+' },
+                { name: 'Anjali Kumar', age: 19, gender: 'Female', height: 155, weight: 60, eyesight_left: -4.5, eyesight_right: -4.75, screen_time: 2, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegetarian', blood_group: 'AB+' },
+                { name: 'Vikram Singh', age: 20, gender: 'Other', height: 168, weight: 58, eyesight_left: -0.5, eyesight_right: -0.5, screen_time: 10, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegan', blood_group: 'O-' },
+                { name: 'Meera Joshi', age: 21, gender: 'Female', height: 178, weight: 78, eyesight_left: -2.75, eyesight_right: -2.5, screen_time: 5, student_class: '2nd year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'A-' },
+                { name: 'Rohan Verma', age: 19, gender: 'Male', height: 172, weight: 68, eyesight_left: -1.0, eyesight_right: -1.0, screen_time: 7, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegetarian', blood_group: 'B-' },
+                { name: 'Sneha Agarwal', age: 20, gender: 'Female', height: 162, weight: 62, eyesight_left: -2.5, eyesight_right: -2.0, screen_time: 3, student_class: '1st year', lifestyle: 'Rural', diet: 'Non-Vegetarian', blood_group: 'AB-' },
+                { name: 'Karan Jain', age: 21, gender: 'Male', height: 185, weight: 90, eyesight_left: -0.75, eyesight_right: -0.5, screen_time: 9, student_class: '2nd year', lifestyle: 'Urban', diet: 'Mixed', blood_group: 'O+' },
+                { name: 'Pooja Singh', age: 19, gender: 'Female', height: 158, weight: 55, eyesight_left: -3.25, eyesight_right: -3.0, screen_time: 4, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegetarian', blood_group: 'A+' },
+                { name: 'Amit Kumar', age: 20, gender: 'Male', height: 177, weight: 75, eyesight_left: -1.25, eyesight_right: -1.5, screen_time: 6, student_class: '1st year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'B+' },
+                { name: 'Kavita Sharma', age: 21, gender: 'Female', height: 165, weight: 67, eyesight_left: -2.0, eyesight_right: -2.25, screen_time: 5, student_class: '2nd year', lifestyle: 'Urban', diet: 'Vegan', blood_group: 'O-' },
+                { name: 'Rajesh Patel', age: 19, gender: 'Male', height: 182, weight: 82, eyesight_left: 0.0, eyesight_right: -0.25, screen_time: 8, student_class: '1st year', lifestyle: 'Rural', diet: 'Mixed', blood_group: 'AB+' },
+                { name: 'Neha Gupta', age: 20, gender: 'Female', height: 159, weight: 58, eyesight_left: -4.0, eyesight_right: -4.25, screen_time: 2, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegetarian', blood_group: 'A-' },
+                { name: 'Vikash Yadav', age: 21, gender: 'Male', height: 174, weight: 72, eyesight_left: -1.75, eyesight_right: -1.5, screen_time: 7, student_class: '2nd year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'B-' },
+                { name: 'Anjali Mishra', age: 19, gender: 'Female', height: 161, weight: 63, eyesight_left: -2.75, eyesight_right: -3.0, screen_time: 4, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegetarian', blood_group: 'O+' },
+                { name: 'Sandeep Tiwari', age: 20, gender: 'Male', height: 179, weight: 80, eyesight_left: -0.5, eyesight_right: -0.75, screen_time: 9, student_class: '1st year', lifestyle: 'Rural', diet: 'Mixed', blood_group: 'AB-' },
+                { name: 'Priyanka Rao', age: 21, gender: 'Female', height: 166, weight: 69, eyesight_left: -3.5, eyesight_right: -3.25, screen_time: 3, student_class: '2nd year', lifestyle: 'Rural', diet: 'Non-Vegetarian', blood_group: 'A+' },
+                { name: 'Manoj Joshi', age: 19, gender: 'Male', height: 176, weight: 74, eyesight_left: -1.0, eyesight_right: -1.25, screen_time: 6, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegan', blood_group: 'B+' },
+                { name: 'Swati Pandey', age: 20, gender: 'Female', height: 163, weight: 64, eyesight_left: -2.25, eyesight_right: -2.5, screen_time: 5, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegetarian', blood_group: 'O-' },
+                { name: 'Arjun Reddy', age: 21, gender: 'Male', height: 183, weight: 87, eyesight_left: -0.25, eyesight_right: 0.0, screen_time: 8, student_class: '2nd year', lifestyle: 'Rural', diet: 'Non-Vegetarian', blood_group: 'AB+' },
+                { name: 'Megha Saxena', age: 19, gender: 'Female', height: 157, weight: 56, eyesight_left: -4.25, eyesight_right: -4.0, screen_time: 2, student_class: '1st year', lifestyle: 'Rural', diet: 'Mixed', blood_group: 'A-' },
+                { name: 'Ravi Chauhan', age: 20, gender: 'Male', height: 181, weight: 83, eyesight_left: -1.5, eyesight_right: -1.75, screen_time: 7, student_class: '1st year', lifestyle: 'Urban', diet: 'Vegetarian', blood_group: 'B-' },
+                { name: 'Nidhi Bansal', age: 21, gender: 'Female', height: 164, weight: 66, eyesight_left: -2.5, eyesight_right: -2.75, screen_time: 4, student_class: '2nd year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'O+' },
+                { name: 'Deepak Malhotra', age: 19, gender: 'Male', height: 178, weight: 79, eyesight_left: -0.75, eyesight_right: -1.0, screen_time: 9, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegan', blood_group: 'AB-' },
+                { name: 'Shreya Kapoor', age: 20, gender: 'Female', height: 160, weight: 61, eyesight_left: -3.0, eyesight_right: -3.25, screen_time: 3, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegetarian', blood_group: 'A+' },
+                { name: 'Naveen Sharma', age: 21, gender: 'Male', height: 184, weight: 88, eyesight_left: -0.5, eyesight_right: -0.25, screen_time: 8, student_class: '2nd year', lifestyle: 'Urban', diet: 'Mixed', blood_group: 'B+' },
+                { name: 'Ritu Jain', age: 19, gender: 'Female', height: 162, weight: 65, eyesight_left: -2.0, eyesight_right: -2.25, screen_time: 5, student_class: '1st year', lifestyle: 'Urban', diet: 'Non-Vegetarian', blood_group: 'O-' },
+                { name: 'Anil Kumar', age: 20, gender: 'Male', height: 175, weight: 73, eyesight_left: -1.25, eyesight_right: -1.5, screen_time: 6, student_class: '1st year', lifestyle: 'Rural', diet: 'Vegetarian', blood_group: 'AB+' },
+                { name: 'Preeti Singh', age: 21, gender: 'Female', height: 167, weight: 68, eyesight_left: -3.25, eyesight_right: -3.0, screen_time: 4, student_class: '2nd year', lifestyle: 'Rural', diet: 'Vegan', blood_group: 'A-' },
+            ];
+            let genderChartInstance, mainDashboardChartInstance;
+            
+            // --- DOM SELECTORS ---
+            const select = (selector) => document.querySelector(selector);
+            const selectAll = (selector) => document.querySelectorAll(selector);
+
+            // --- Wait for DOM to be ready ---
+            document.addEventListener('DOMContentLoaded', () => {
+                const loginPage = select('#login-page');
+                const mainApp = select('#main-app');
+                const sidebar = select('#sidebar');
+                
+                if (!loginPage || !mainApp) {
+                    console.error("Essential app elements not found!");
+                    return;
+                }
+
+                // --- EVENT BINDING ---
+                select('#login-form')?.addEventListener('submit', handleLogin);
+                select('#logout-button')?.addEventListener('click', handleLogout);
+                select('#menu-toggle')?.addEventListener('click', () => sidebar.classList.toggle('-translate-x-full'));
+                select('#add-data-form')?.addEventListener('submit', handleAddData);
+                select('#chart-type')?.addEventListener('change', renderInteractiveChart);
+                select('#person-selector')?.addEventListener('change', renderIndividualCharts);
+                select('#export-excel')?.addEventListener('click', exportToExcel);
+                select('#refresh-entries')?.addEventListener('click', renderEntriesPage);
+
+                selectAll('.nav-link').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const pageId = link.dataset.page;
+                        showPage(pageId);
+                        // Close sidebar on mobile after navigation
+                        if (window.innerWidth < 768) {
+                           sidebar.classList.add('-translate-x-full');
+                        }
+                    });
+                });
+
+                // --- INITIALIZATION ---
+                updateDashboard();
+                setActiveLink('dashboard-page');
+            });
+
+            // --- CORE FUNCTIONS ---
+            function handleLogin(e) {
+                e.preventDefault();
+                select('#login-page').classList.add('hidden');
+                const mainApp = select('#main-app');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+            }
+
+            function handleLogout() {
+                const mainApp = select('#main-app');
+                mainApp.classList.add('hidden');
+                mainApp.classList.remove('flex');
+                select('#login-page').classList.remove('hidden');
+            }
+            
+            function handleAddData(e) {
+                e.preventDefault();
+                const form = e.target;
+                const formData = new FormData(form);
+                const newData = {
+                    name: formData.get('name'),
+                    age: parseInt(formData.get('age')),
+                    gender: formData.get('gender'),
+                    height: parseInt(formData.get('height')),
+                    weight: parseInt(formData.get('weight')),
+                    eyesight_left: parseFloat(formData.get('eyesight_left')),
+                    eyesight_right: parseFloat(formData.get('eyesight_right')),
+                    screen_time: parseFloat(formData.get('screen_time')),
+                    student_class: formData.get('student_class'),
+                    lifestyle: formData.get('lifestyle'),
+                    diet: formData.get('diet'),
+                    blood_group: formData.get('blood_group'),
+                };
+
+                mockData.push(newData);
+                form.reset();
+                
+                const successMsg = select('#success-message');
+                successMsg.classList.remove('hidden');
+                setTimeout(() => {
+                    successMsg.classList.add('hidden');
+                    showPage('dashboard-page');
+                    updateDashboard();
+                }, 2000);
+            }
+
+            function showPage(pageId) {
+                selectAll('.page-content').forEach(page => page.classList.add('hidden'));
+                const newPage = select(`#${pageId}`);
+                if (newPage) {
+                    newPage.classList.remove('hidden');
+                    // Trigger reflow for animation
+                    void newPage.offsetWidth;
+                }
+                setActiveLink(pageId);
+                if (pageId === 'visualizations-page') {
+                    renderInteractiveChart();
+                } else if (pageId === 'individual-visualizations-page') {
+                    populatePersonSelector();
+                    renderIndividualCharts();
+                } else if (pageId === 'entries-page') {
+                    renderEntriesPage();
+                }
+            }
+            
+            function setActiveLink(pageId) {
+                selectAll('.nav-link').forEach(link => {
+                    const isActive = link.dataset.page === pageId;
+                    link.classList.toggle('bg-white/20', isActive);
+                    link.classList.toggle('text-teal-400', isActive);
+                });
+            }
+
+            // --- DASHBOARD & CHART LOGIC ---
+            function updateDashboard() {
+                const totalEntries = mockData.length;
+                if (totalEntries === 0) return;
+
+                const totalAge = mockData.reduce((sum, item) => sum + item.age, 0);
+                const totalEyesight = mockData.reduce((sum, item) => sum + (item.eyesight_left + item.eyesight_right) / 2, 0);
+                
+                select('#total-entries').textContent = totalEntries;
+                select('#avg-age').textContent = (totalAge / totalEntries).toFixed(0);
+                select('#avg-eyesight').textContent = (totalEyesight / totalEntries).toFixed(2);
+
+                renderGenderPieChart();
+                renderMainDashboardChart();
+            }
+            
+            const chartOptions = (xTitle, yTitle, legendDisplay = true) => ({
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { title: { display: true, text: xTitle, color: '#a0a0a0', font: { size: 14 } }, grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a0a0a0' } },
+                    y: { title: { display: true, text: yTitle, color: '#a0a0a0', font: { size: 14 } }, grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a0a0a0' } }
+                },
+                plugins: { legend: { display: legendDisplay, labels: { color: '#f0f0f0' } } }
+            });
+
+            function renderGenderPieChart() {
+                const ctx = select('#gender-pie-chart')?.getContext('2d');
+                if (!ctx) return;
+                if (genderChartInstance) genderChartInstance.destroy();
+                
+                const genderCounts = mockData.reduce((acc, {gender}) => ({ ...acc, [gender]: (acc[gender] || 0) + 1 }), {});
+
+                genderChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(genderCounts),
+                        datasets: [{ data: Object.values(genderCounts), backgroundColor: ['#00f5d4', '#ff00f8', '#90e0ef'], borderColor: '#1a1a2e', borderWidth: 4 }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } } }
+                });
+            }
+
+            function renderMainDashboardChart() {
+                const ctx = select('#main-dashboard-chart')?.getContext('2d');
+                if (!ctx) return;
+                if (mainDashboardChartInstance) mainDashboardChartInstance.destroy();
+
+                const scatterData = mockData.map(d => ({ x: d.age, y: (d.eyesight_left + d.eyesight_right) / 2 }));
+
+                mainDashboardChartInstance = new Chart(ctx, {
+                    type: 'scatter',
+                    data: { datasets: [{ label: 'Age vs Eyesight', data: scatterData, backgroundColor: '#00f5d4', pointRadius: 5, pointHoverRadius: 8 }] },
+                    options: chartOptions('Age', 'Average Eyesight (Diopters)')
+                });
+            }
+            
+            function renderInteractiveChart() {
+                const chartType = select('#chart-type').value;
+                const ctx = select('#interactive-chart')?.getContext('2d');
+                if (!ctx) return;
+                if (currentChartInstance) currentChartInstance.destroy();
+
+                if (chartType === 'scatter') createScatterPlot(ctx);
+                else if (chartType === 'bar') createBarChart(ctx);
+                else if (chartType === 'heatmap') createHeatmap(ctx);
+            }
+
+            function createScatterPlot(ctx) {
+                const datasets = ['Male', 'Female', 'Other'].map((gender, i) => ({
+                    label: gender,
+                    data: mockData.filter(d => d.gender === gender).map(d => ({x: d.height, y: d.weight})),
+                    backgroundColor: ['#00f5d4', '#ff00f8', '#90e0ef'][i],
+                    pointRadius: 5, pointHoverRadius: 8
+                }));
+                currentChartInstance = new Chart(ctx, { type: 'scatter', data: { datasets }, options: chartOptions('Height (cm)', 'Weight (kg)') });
+            }
+
+            function createBarChart(ctx) {
+                const ageGroups = { '10-20': [], '21-30': [], '31-40': [], '41-50': [], '51+': [] };
+                mockData.forEach(d => {
+                    const avgEyesight = (d.eyesight_left + d.eyesight_right) / 2;
+                    if (d.age <= 20) ageGroups['10-20'].push(avgEyesight);
+                    else if (d.age <= 30) ageGroups['21-30'].push(avgEyesight);
+                    else if (d.age <= 40) ageGroups['31-40'].push(avgEyesight);
+                    else if (d.age <= 50) ageGroups['41-50'].push(avgEyesight);
+                    else ageGroups['51+'].push(avgEyesight);
+                });
+                const chartData = Object.values(ageGroups).map(group => group.length ? group.reduce((a,b) => a+b, 0) / group.length : 0);
+                currentChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: { labels: Object.keys(ageGroups), datasets: [{ label: 'Average Eyesight (Diopters)', data: chartData, backgroundColor: '#00f5d4' }] },
+                    options: chartOptions('Age Group', 'Avg Eyesight (Diopters)', false)
+                });
+            }
+            
+            function createHeatmap(ctx) {
+                const data = [
+                    {x: 'Age', y: 'Height', v: 0.2}, {x: 'Age', y: 'Weight', v: 0.3}, {x: 'Age', y: 'Eyesight', v: -0.7},
+                    {x: 'Height', y: 'Weight', v: 0.8}, {x: 'Height', y: 'Eyesight', v: -0.1},
+                    {x: 'Weight', y: 'Eyesight', v: -0.2}
+                ];
+                currentChartInstance = new Chart(ctx, {
+                    type: 'bubble',
+                    data: {
+                        datasets: [{
+                            label: 'Correlation',
+                            data: data.map(d => ({...d, r: 25})),
+                            backgroundColor: c => c.raw.v > 0 ? `rgba(0, 245, 212, ${Math.abs(c.raw.v) + 0.2})` : `rgba(255, 0, 248, ${Math.abs(c.raw.v) + 0.2})`,
+                            borderColor: c => c.raw.v > 0 ? '#00f5d4' : '#ff00f8',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        ...chartOptions('', '', false),
+                        scales: {
+                            x: { type: 'category', labels: ['Age', 'Height', 'Weight'], grid: { display: false }, ticks: { color: '#a0a0a0' } },
+                            y: { type: 'category', labels: ['Height', 'Weight', 'Eyesight'], grid: { display: false }, ticks: { color: '#a0a0a0' } }
+                        },
+                        plugins: { tooltip: { callbacks: { label: c => `${c.raw.x} vs ${c.raw.y}: Correlation ${c.raw.v.toFixed(2)}` } } }
+                    }
+                });
+            }
+
+            function populatePersonSelector() {
+                const selector = select('#person-selector');
+                selector.innerHTML = '<option value="">Select a Person</option>';
+                mockData.forEach((person, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = person.name;
+                    selector.appendChild(option);
+                });
+            }
+
+            function calculateCorrelation(x, y) {
+                const n = x.length;
+                const sumX = x.reduce((a, b) => a + b, 0);
+                const sumY = y.reduce((a, b) => a + b, 0);
+                const sumXY = x.reduce((sum, xi, i) => sum + xi * y[i], 0);
+                const sumX2 = x.reduce((sum, xi) => sum + xi * xi, 0);
+                const sumY2 = y.reduce((sum, yi) => sum + yi * yi, 0);
+                const numerator = n * sumXY - sumX * sumY;
+                const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+                return denominator === 0 ? 0 : numerator / denominator;
+            }
+
+            function renderIndividualCharts() {
+                const selectedIndex = select('#person-selector').value;
+                if (selectedIndex === '') return;
+
+                const person = mockData[selectedIndex];
+
+                // Destroy existing charts
+                Object.values(individualChartInstances).forEach(instance => instance.destroy());
+                individualChartInstances = {};
+
+                // Eyesight Left vs Right Pie Chart
+                const eyesightCtx = select('#eyesight-pie-chart')?.getContext('2d');
+                if (eyesightCtx) {
+                    individualChartInstances.eyesight = new Chart(eyesightCtx, {
+                        type: 'pie',
+                        data: {
+                            labels: ['Left Eye', 'Right Eye'],
+                            datasets: [{
+                                data: [person.eyesight_left, person.eyesight_right],
+                                backgroundColor: ['#00f5d4', '#ff00f8'],
+                                borderColor: '#1a1a2e',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: true, labels: { color: '#f0f0f0' } },
+                                tooltip: { callbacks: { label: c => `${c.label}: ${c.raw} Diopters` } }
+                            }
+                        }
+                    });
+                }
+
+                // Personal Metrics Bar Chart
+                const personalCtx = select('#personal-bar-chart')?.getContext('2d');
+                if (personalCtx) {
+                    individualChartInstances.personal = new Chart(personalCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Age', 'Height', 'Weight', 'Screen Time'],
+                            datasets: [{
+                                label: 'Personal Metrics',
+                                data: [person.age, person.height, person.weight, person.screen_time],
+                                backgroundColor: '#00f5d4',
+                                borderColor: '#1a1a2e',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: { color: 'rgba(255,255,255,0.1)' },
+                                    ticks: { color: '#a0a0a0' }
+                                },
+                                x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a0a0a0' } }
+                            },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+
+                // Factors Affecting Eyesight Bar Chart (Correlations)
+                const factorsCtx = select('#factors-bar-chart')?.getContext('2d');
+                if (factorsCtx) {
+                    const avgEyesight = mockData.map(d => (d.eyesight_left + d.eyesight_right) / 2);
+                    const correlations = [
+                        { label: 'Age', correlation: calculateCorrelation(mockData.map(d => d.age), avgEyesight) },
+                        { label: 'Screen Time', correlation: calculateCorrelation(mockData.map(d => d.screen_time), avgEyesight) },
+                        { label: 'Height', correlation: calculateCorrelation(mockData.map(d => d.height), avgEyesight) },
+                        { label: 'Weight', correlation: calculateCorrelation(mockData.map(d => d.weight), avgEyesight) }
+                    ];
+                    individualChartInstances.factors = new Chart(factorsCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: correlations.map(f => f.label),
+                            datasets: [{
+                                label: 'Correlation with Eyesight',
+                                data: correlations.map(f => f.correlation),
+                                backgroundColor: correlations.map(f => f.correlation > 0 ? '#00f5d4' : '#ff00f8'),
+                                borderColor: '#1a1a2e',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    min: -1,
+                                    max: 1,
+                                    grid: { color: 'rgba(255,255,255,0.1)' },
+                                    ticks: { color: '#a0a0a0' }
+                                },
+                                x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a0a0a0' } }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { callbacks: { label: c => `${c.label}: ${c.raw.toFixed(2)}` } }
+                            }
+                        }
+                    });
+                }
+            }
+
+            function renderEntriesPage() {
+                select('#entries-count').textContent = mockData.length;
+                const entriesList = select('#entries-list');
+                entriesList.innerHTML = '';
+                mockData.forEach(entry => {
+                    const entryDiv = document.createElement('div');
+                    entryDiv.className = 'p-4 rounded-2xl glass-card';
+                    entryDiv.innerHTML = `
+                        <h3 class="text-lg font-bold">${entry.name}</h3>
+                        <p>Age: ${entry.age}, Gender: ${entry.gender}</p>
+                        <p>Height: ${entry.height}cm, Weight: ${entry.weight}kg</p>
+                        <p>Eyesight: Left ${entry.eyesight_left}, Right ${entry.eyesight_right}</p>
+                        <p>Screen Time: ${entry.screen_time}h, Class: ${entry.student_class}</p>
+                        <p>Lifestyle: ${entry.lifestyle}, Diet: ${entry.diet}, Blood Group: ${entry.blood_group}</p>
+                    `;
+                    entriesList.appendChild(entryDiv);
+                });
+            }
+
+            function exportToExcel() {
+                const ws = XLSX.utils.json_to_sheet(mockData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Survey Data');
+                XLSX.writeFile(wb, 'vision_analytics_data.xlsx');
+            }
+        })();
+    </script>
+</body>
+</html>
